@@ -63,6 +63,11 @@ describe('formatGoldMessage', () => {
     expect(msg).toContain(Math.round((4068.5 * mean) / 0.8294).toLocaleString('vi-VN'));
   });
 
+  test('blank line separates USDT lines from the SJC-vs-world line', () => {
+    const [summary] = formatGoldMessage(mockData).split('<blockquote expandable>');
+    expect(summary).toMatch(/MUA USDT:[^\n]*\n\n<b>SJC bán so với thế giới/);
+  });
+
   test('uses no emoji and no <code> chips', () => {
     const msg = formatGoldMessage(mockData);
     expect(msg).not.toMatch(/\p{Extended_Pictographic}/u);

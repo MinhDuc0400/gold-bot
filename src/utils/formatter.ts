@@ -89,6 +89,7 @@ export function formatGoldMessage(data: GoldData): string {
     const vn = data.vnPrices.find((p) => p.brand === 'SJC') ?? data.vnPrices[0];
     const delta = vn.sellPrice - refCay;
     const pct = ((delta / refCay) * 100).toFixed(1);
+    head.push('');
     head.push(`<b>${esc(vn.label)} bán so với thế giới:</b> ${sgn(delta)}${pct.replace('-', '')}% (${sgn(delta)}${fmt(Math.abs(delta))})`);
     detail.push('');
     detail.push(`<b>CHÊNH LỆCH</b> (${esc(vn.label)} bán − ${esc(ref.label)}): ${sgn(delta)}${fmt(Math.abs(delta))} VND/cây (${sgn(delta)}${pct.replace('-', '')}%)`);
