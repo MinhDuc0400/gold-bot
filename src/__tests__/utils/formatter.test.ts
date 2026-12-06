@@ -32,7 +32,7 @@ describe('formatGoldMessage', () => {
     expect(summary).toContain('USDT/VND Binance P2P: mua <b>26.700</b> / bán <b>26.600</b>');
     expect(summary).not.toContain('USD/VND Vietcombank');
     expect(rest).toContain('USD/VND Vietcombank: 26.500');
-    expect(summary).not.toContain('Binance');
+    expect(summary).not.toContain('XAU/USDT');
     expect(rest).toContain('Binance XAU/USDT');
     expect(rest).toContain('🔝');
   });

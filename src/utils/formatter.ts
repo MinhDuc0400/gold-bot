@@ -36,10 +36,7 @@ const names = (ps: VNBrandPrice[]) => ps.map((p) => p.label).join(', ');
 export function formatGoldMessage(data: GoldData): string {
   const ref = data.worldQuotes[0];
   const refCay = toCay(ref, data);
-  const d = data.timestamp;
-  const when = `${d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' })} · ${d.toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}`;
-
-  const head: string[] = [`🏆 <b>GIÁ VÀNG MIẾNG</b> · ${when}`];
+  const head: string[] = ['🏆 <b>GIÁ VÀNG MIẾNG</b>'];
   const detail: string[] = [];
 
   if (data.vnPrices.length > 0) {

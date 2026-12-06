@@ -93,7 +93,7 @@ src/
 │   ├── formatter.ts       # Message formatting
 │   ├── logger.ts          # pino logger
 │   └── parser.ts          # Number parsing
-└── scheduler/cron.ts      # Daily cron (08:00 AM VN time)
+└── scheduler/cron.ts      # Daily cron (09:00 AM VN time = 02:00 UTC)
 ```
 
 See [SPECIFICATION.md](SPECIFICATION.md) for full implementation details.

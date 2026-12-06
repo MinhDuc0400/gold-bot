@@ -26,13 +26,13 @@ bot.command('gold', async (ctx) => {
 
 bot.command('help', (ctx) => {
   ctx.reply(
-    `📊 *Gold Price Tracker Bot*\n\nCommands:\n/gold - Get current gold prices\n/status - Check bot status\n/help - Show this message\n\nThe bot automatically sends daily notification at 08:00 AM Vietnam time.`,
+    `📊 *Gold Price Tracker Bot*\n\nCommands:\n/gold - Get current gold prices\n/status - Check bot status\n/help - Show this message\n\nThe bot automatically sends daily notification at 09:00 AM Vietnam time.`,
     { parse_mode: 'Markdown' }
   );
 });
 
 bot.command('status', (ctx) => {
-  ctx.reply('✅ Bot is running\n⏰ Daily notification: 08:00 AM Vietnam time');
+  ctx.reply('✅ Bot is running\n⏰ Daily notification: 09:00 AM Vietnam time');
 });
 
 bot.catch((err, ctx) => {
