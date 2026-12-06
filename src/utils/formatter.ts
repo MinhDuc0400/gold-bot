@@ -66,11 +66,15 @@ export function formatGoldMessage(data: GoldData): string {
   }
 
   head.push('');
-  // Collapsed part shows the USDT/VND P2P rate; falls back to USD/VND only if P2P is unavailable.
+  // Collapsed part: best USDT/VND across P2P sources (sell = highest you receive, buy = lowest you pay).
+  // Falls back to USD/VND only if no P2P source is available.
   if (data.p2pRates.length > 0) {
-    for (const p of data.p2pRates) {
-      head.push(`<b>USDT/VND</b> (${esc(p.label)}): mua <b>${fmt(p.buy)}</b> · bán <b>${fmt(p.sell)}</b>`);
-    }
+    const maxSell = Math.max(...data.p2pRates.map((p) => p.sell));
+    const minBuy = Math.min(...data.p2pRates.map((p) => p.buy));
+    const sellAt = data.p2pRates.filter((p) => p.sell === maxSell).map((p) => p.label).join(', ');
+    const buyAt = data.p2pRates.filter((p) => p.buy === minBuy).map((p) => p.label).join(', ');
+    head.push(`<b>BÁN USDT:</b> ${esc(sellAt)} — <b>${fmt(maxSell)}</b>`);
+    head.push(`<b>MUA USDT:</b> ${esc(buyAt)} — <b>${fmt(minBuy)}</b>`);
   } else {
     head.push(`<b>USD/VND</b> (Vietcombank): <b>${fmt(data.exchangeRate)}</b>`);
   }

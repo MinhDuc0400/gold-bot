@@ -29,7 +29,8 @@ describe('formatGoldMessage', () => {
     const [summary, rest] = msg.split('<blockquote expandable>');
     expect(summary).toContain('<b>BÁN vàng:</b> SJC — <b>134.000.000</b>');
     expect(summary).toContain('<b>MUA vàng:</b> Bảo Tín Mạnh Hải — <b>137.700.000</b>');
-    expect(summary).toContain('<b>USDT/VND</b> (Binance P2P): mua <b>26.700</b> · bán <b>26.600</b>');
+    expect(summary).toContain('<b>BÁN USDT:</b> Binance P2P — <b>26.600</b>');
+    expect(summary).toContain('<b>MUA USDT:</b> Binance P2P — <b>26.700</b>');
     expect(summary).not.toContain('USD/VND Vietcombank');
     expect(summary).not.toContain('XAU/USDT');
     expect(rest).toContain('USD/VND Vietcombank: 26.500');
@@ -54,8 +55,10 @@ describe('formatGoldMessage', () => {
       ],
     });
     const [summary] = msg.split('<blockquote expandable>');
-    expect(summary).toContain('Bybit P2P');
-    expect(summary).toContain('Binance P2P');
+    // sell = highest you receive (Binance 26.600), buy = lowest you pay (Bybit 26.500)
+    expect(summary).toContain('<b>BÁN USDT:</b> Binance P2P — <b>26.600</b>');
+    expect(summary).toContain('<b>MUA USDT:</b> Bybit P2P — <b>26.500</b>');
+    expect(msg.split('<blockquote expandable>')[1]).toContain('USDT/VND Bybit P2P: mua 26.500 · bán 26.300');
     const mean = (26_650 + 26_400) / 2;
     expect(msg).toContain(Math.round((4068.5 * mean) / 0.8294).toLocaleString('vi-VN'));
   });
