@@ -27,14 +27,22 @@ describe('formatGoldMessage', () => {
   test('summary above the collapsed block names best sell and best buy', () => {
     const msg = formatGoldMessage(mockData);
     const [summary, rest] = msg.split('<blockquote expandable>');
-    expect(summary).toContain('Bán vàng được giá nhất: <b>SJC</b> — 134.000.000');
-    expect(summary).toContain('Mua vàng rẻ nhất: <b>Bảo Tín Mạnh Hải</b> — 137.700.000');
-    expect(summary).toContain('USDT/VND Binance P2P: mua <b>26.700</b> / bán <b>26.600</b>');
+    expect(summary).toContain('<b>BÁN vàng:</b> SJC — <b>134.000.000</b>');
+    expect(summary).toContain('<b>MUA vàng:</b> Bảo Tín Mạnh Hải — <b>137.700.000</b>');
+    expect(summary).toContain('<b>USDT/VND</b> (Binance P2P): mua <b>26.700</b> · bán <b>26.600</b>');
     expect(summary).not.toContain('USD/VND Vietcombank');
-    expect(rest).toContain('USD/VND Vietcombank: 26.500');
     expect(summary).not.toContain('XAU/USDT');
+    expect(rest).toContain('USD/VND Vietcombank: 26.500');
     expect(rest).toContain('Binance XAU/USDT');
-    expect(rest).toContain('🔝');
+    expect(rest).toContain('<b>134.000.000</b> <i>(cao nhất)</i>');
+    expect(rest).toContain('<b>137.700.000</b> <i>(thấp nhất)</i>');
+    expect(rest).toContain('Chênh mua–bán: 4.000.000');
+  });
+
+  test('uses no emoji and no <code> chips', () => {
+    const msg = formatGoldMessage(mockData);
+    expect(msg).not.toMatch(/\p{Extended_Pictographic}/u);
+    expect(msg).not.toContain('<code>');
   });
 
   test('ties list every brand', () => {
@@ -45,7 +53,7 @@ describe('formatGoldMessage', () => {
         { brand: 'BTMC', label: 'Bảo Tín Minh Châu', buyPrice: 134_000_000, sellPrice: 138_000_000 },
       ],
     });
-    expect(msg).toContain('<b>SJC, Bảo Tín Minh Châu</b>');
+    expect(msg).toContain('SJC, Bảo Tín Minh Châu');
   });
 
   test('lists every world source and the P2P rate', () => {
@@ -65,7 +73,7 @@ describe('formatGoldMessage', () => {
 
   test('summary falls back to USD/VND when P2P is down', () => {
     const [summary] = formatGoldMessage({ ...mockData, p2pRates: [] }).split('<blockquote expandable>');
-    expect(summary).toContain('USD/VND: <b>26.500</b>');
+    expect(summary).toContain('<b>USD/VND</b> (Vietcombank): <b>26.500</b>');
   });
 
   test('handles missing VN prices and P2P', () => {
