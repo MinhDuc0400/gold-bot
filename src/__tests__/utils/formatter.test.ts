@@ -39,6 +39,27 @@ describe('formatGoldMessage', () => {
     expect(rest).toContain('Chênh mua–bán: 4.000.000');
   });
 
+  test('no explanatory notes under best sell/buy in the summary', () => {
+    const [summary] = formatGoldMessage(mockData).split('<blockquote expandable>');
+    expect(summary).not.toContain('giá mua vào cao nhất');
+    expect(summary).not.toContain('giá bán ra thấp nhất');
+  });
+
+  test('lists every P2P source; USDT quotes convert with the mean of their mids', () => {
+    const msg = formatGoldMessage({
+      ...mockData,
+      p2pRates: [
+        { label: 'Binance P2P', buy: 26_700, sell: 26_600 },
+        { label: 'Bybit P2P', buy: 26_500, sell: 26_300 },
+      ],
+    });
+    const [summary] = msg.split('<blockquote expandable>');
+    expect(summary).toContain('Bybit P2P');
+    expect(summary).toContain('Binance P2P');
+    const mean = (26_650 + 26_400) / 2;
+    expect(msg).toContain(Math.round((4068.5 * mean) / 0.8294).toLocaleString('vi-VN'));
+  });
+
   test('uses no emoji and no <code> chips', () => {
     const msg = formatGoldMessage(mockData);
     expect(msg).not.toMatch(/\p{Extended_Pictographic}/u);

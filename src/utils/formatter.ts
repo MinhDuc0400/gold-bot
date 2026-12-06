@@ -7,8 +7,9 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 // USDT quotes convert with the P2P mid rate (falls back to the USD rate if P2P is down).
 function rateFor(q: WorldQuote, data: GoldData): number {
   if (q.quote === 'USDT' && data.p2pRates.length > 0) {
-    const p = data.p2pRates[0];
-    return (p.buy + p.sell) / 2;
+    // mean of every P2P source's mid rate
+    const mids = data.p2pRates.map((p) => (p.buy + p.sell) / 2);
+    return mids.reduce((a, b) => a + b, 0) / mids.length;
   }
   return data.exchangeRate;
 }
@@ -46,10 +47,7 @@ export function formatGoldMessage(data: GoldData): string {
   if (data.vnPrices.length > 0) {
     const best = bestBrands(data.vnPrices);
     head.push(`<b>BÁN vàng:</b> ${esc(names(best.sellAt))} — <b>${fmt(best.maxBuy)}</b>`);
-    head.push('<i>giá mua vào cao nhất</i>');
-    head.push('');
     head.push(`<b>MUA vàng:</b> ${esc(names(best.buyAt))} — <b>${fmt(best.minSell)}</b>`);
-    head.push('<i>giá bán ra thấp nhất</i>');
 
     detail.push('<b>VÀNG MIẾNG (VND/cây)</b>');
     for (const p of data.vnPrices) {
