@@ -59,7 +59,14 @@ export function formatGoldMessage(data: GoldData): string {
     head.push('🇻🇳 Vàng trong nước: N/A (nguồn đang bảo trì)');
   }
 
-  head.push(`💱 USD/VND: <b>${fmt(data.exchangeRate)}</b> (Vietcombank)`);
+  // Collapsed part shows the USDT/VND P2P rate; falls back to USD/VND only if P2P is unavailable.
+  if (data.p2pRates.length > 0) {
+    for (const p of data.p2pRates) {
+      head.push(`💱 USDT/VND ${esc(p.label)}: mua <b>${fmt(p.buy)}</b> / bán <b>${fmt(p.sell)}</b>`);
+    }
+  } else {
+    head.push(`💱 USD/VND: <b>${fmt(data.exchangeRate)}</b> (Vietcombank)`);
+  }
 
   detail.push('');
   detail.push('<b>🌍 Vàng thế giới (VND/cây)</b>');

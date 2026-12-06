@@ -29,7 +29,9 @@ describe('formatGoldMessage', () => {
     const [summary, rest] = msg.split('<blockquote expandable>');
     expect(summary).toContain('Bán vàng được giá nhất: <b>SJC</b> — 134.000.000');
     expect(summary).toContain('Mua vàng rẻ nhất: <b>Bảo Tín Mạnh Hải</b> — 137.700.000');
-    expect(summary).toContain('USD/VND');
+    expect(summary).toContain('USDT/VND Binance P2P: mua <b>26.700</b> / bán <b>26.600</b>');
+    expect(summary).not.toContain('USD/VND Vietcombank');
+    expect(rest).toContain('USD/VND Vietcombank: 26.500');
     expect(summary).not.toContain('Binance');
     expect(rest).toContain('Binance XAU/USDT');
     expect(rest).toContain('🔝');
@@ -59,6 +61,11 @@ describe('formatGoldMessage', () => {
     const usdt = Math.round((4068.5 * 26_650) / 0.8294).toLocaleString('vi-VN');
     expect(msg).toContain(usd);
     expect(msg).toContain(usdt);
+  });
+
+  test('summary falls back to USD/VND when P2P is down', () => {
+    const [summary] = formatGoldMessage({ ...mockData, p2pRates: [] }).split('<blockquote expandable>');
+    expect(summary).toContain('USD/VND: <b>26.500</b>');
   });
 
   test('handles missing VN prices and P2P', () => {
