@@ -17,7 +17,7 @@ bot.command('gold', async (ctx) => {
     logger.info(`/gold command from user ${ctx.from?.id}`);
     await ctx.sendChatAction('typing');
     const data = await getData();
-    await ctx.reply(formatGoldMessage(data));
+    await ctx.reply(formatGoldMessage(data), { parse_mode: 'HTML' });
   } catch (error) {
     await ctx.reply(`❌ Error: ${error instanceof Error ? error.message : 'Unknown error'}`);
     logger.error(`/gold failed: ${error}`);
@@ -44,7 +44,7 @@ export async function sendDailyNotification(): Promise<void> {
   try {
     logger.info('=== Daily notification started ===');
     const data = await getData();
-    await bot.telegram.sendMessage(chatId, formatGoldMessage(data));
+    await bot.telegram.sendMessage(chatId, formatGoldMessage(data), { parse_mode: 'HTML' });
     logger.info('✓ Daily notification sent');
   } catch (error) {
     logger.error(`✗ Daily notification failed: ${(error as Error).message}`);

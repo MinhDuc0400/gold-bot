@@ -24,6 +24,28 @@ describe('formatGoldMessage', () => {
     expect(msg).toContain('137.700.000');
   });
 
+  test('summary above the collapsed block names best sell and best buy', () => {
+    const msg = formatGoldMessage(mockData);
+    const [summary, rest] = msg.split('<blockquote expandable>');
+    expect(summary).toContain('Bán vàng được giá nhất: <b>SJC</b> — 134.000.000');
+    expect(summary).toContain('Mua vàng rẻ nhất: <b>Bảo Tín Mạnh Hải</b> — 137.700.000');
+    expect(summary).toContain('USD/VND');
+    expect(summary).not.toContain('Binance');
+    expect(rest).toContain('Binance XAU/USDT');
+    expect(rest).toContain('🔝');
+  });
+
+  test('ties list every brand', () => {
+    const msg = formatGoldMessage({
+      ...mockData,
+      vnPrices: [
+        { brand: 'SJC', label: 'SJC', buyPrice: 134_000_000, sellPrice: 138_000_000 },
+        { brand: 'BTMC', label: 'Bảo Tín Minh Châu', buyPrice: 134_000_000, sellPrice: 138_000_000 },
+      ],
+    });
+    expect(msg).toContain('<b>SJC, Bảo Tín Minh Châu</b>');
+  });
+
   test('lists every world source and the P2P rate', () => {
     const msg = formatGoldMessage(mockData);
     expect(msg).toContain('GoldAPI');
