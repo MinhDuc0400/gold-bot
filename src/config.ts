@@ -4,6 +4,9 @@ export const config = {
     minValidPricePerLuong: 100_000_000, // VND/lượng sanity check for scrape
     minValidPricePerCay: 10_000_000,    // VND/cây sanity check
   },
+  btmc: {
+    url: 'https://btmc.vn/',
+  },
   tygiausd: {
     url: 'https://tygiausd.org/giavang/gia-vang-hom-nay',
   },

@@ -1,9 +1,8 @@
-export interface SJCPrice {
-  source: 'sjc';
-  buyPrice: number;    // VND/cây
-  sellPrice: number;   // VND/cây
-  timestamp: Date;
-  url: string;
+export interface VNBrandPrice {
+  brand: 'SJC' | 'BTMC' | 'BTMH';
+  label: string;
+  buyPrice: number;  // VND/cây
+  sellPrice: number; // VND/cây
 }
 
 export interface WorldGoldPrice {
@@ -13,11 +12,7 @@ export interface WorldGoldPrice {
 }
 
 export interface GoldData {
-  vnPrice: {
-    buyPrice: number;  // VND/cây
-    sellPrice: number; // VND/cây
-    source: 'sjc';
-  } | null;            // null when source is unreachable
+  vnPrices: VNBrandPrice[]; // empty when all VN sources are unreachable
   worldPrice: {
     askPrice: number;  // USD/oz
     source: 'goldapi' | 'yahoo' | 'tradingview';

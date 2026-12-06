@@ -1,6 +1,6 @@
 import { GoldData } from '../types';
 import { logger } from '../utils/logger';
-import { fetchVNGoldPrice } from './vnGold';
+import { fetchVNGoldPrices } from './vnGold';
 import { fetchWorldGoldPrice } from './worldGold';
 import { fetchExchangeRate } from './exchange';
 
@@ -9,11 +9,11 @@ export async function getData(): Promise<GoldData> {
 
   // VN price has a hard 6s budget — if BTMC is slow, skip it rather than timing out Vercel
   const vnPromise = Promise.race([
-    fetchVNGoldPrice().catch((e) => {
+    fetchVNGoldPrices().catch((e) => {
       logger.warn(`VN gold unavailable: ${e.message}`);
       return null;
     }),
-    new Promise<null>((resolve) => setTimeout(() => resolve(null), 6_000)),
+    new Promise<null>((resolve) => setTimeout(() => resolve(null), 7_000)),
   ]);
 
   const [vnResult, worldResult, exchangeRate] = await Promise.all([
@@ -23,12 +23,12 @@ export async function getData(): Promise<GoldData> {
   ]);
 
   const data: GoldData = {
-    vnPrice: vnResult ? { buyPrice: vnResult.buyPrice, sellPrice: vnResult.sellPrice, source: 'sjc' } : null,
+    vnPrices: vnResult ?? [],
     worldPrice: { askPrice: worldResult.askPrice, source: worldResult.source },
     exchangeRate,
     timestamp: new Date(),
   };
 
-  logger.info(`✓ Data fetched — VN: ${vnResult ? 'ok' : 'unavailable'}`);
+  logger.info(`✓ Data fetched — VN: ${vnResult ? vnResult.length + ' brands' : 'unavailable'}`);
   return data;
 }

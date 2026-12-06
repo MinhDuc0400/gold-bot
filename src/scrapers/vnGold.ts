@@ -1,51 +1,87 @@
 import axios from 'axios';
-import { SJCPrice } from '../types';
+import { VNBrandPrice } from '../types';
 import { config } from '../config';
 import { logger } from '../utils/logger';
 
-const TARGET_ROW = 'Phú Qúy SJC';
+const UA = { 'User-Agent': 'Mozilla/5.0 (compatible; gold-bot/1.0)' };
+const CHI_PER_CAY = 10;
 
-export async function fetchVNGoldPrice(): Promise<SJCPrice> {
-  const response = await axios.get(config.tygiausd.url, {
-    timeout: 7_000,
-    headers: { 'User-Agent': 'Mozilla/5.0 (compatible; gold-bot/1.0)' },
+// Row label on tygiausd.org → brand. Prices there are in 1,000 VND per cây.
+const TYGIA_ROWS: { brand: VNBrandPrice['brand']; label: string; match: string }[] = [
+  { brand: 'SJC', label: 'SJC', match: 'Vàng miếng SJC' },
+  { brand: 'BTMC', label: 'Bảo Tín Minh Châu', match: 'Bảo Tín Minh Châu' },
+  { brand: 'BTMH', label: 'Bảo Tín Mạnh Hải', match: 'Bảo Tín Mạnh Hải' },
+];
+
+const stripTags = (s: string) => s.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+const toInt = (s: string) => parseInt(s.replace(/[^\d]/g, ''), 10);
+
+async function fetchTygiausd(): Promise<VNBrandPrice[]> {
+  const { data: html } = await axios.get<string>(config.tygiausd.url, {
+    timeout: 5_000,
+    headers: UA,
     responseType: 'text',
   });
 
-  const html: string = response.data;
+  const rows = [...html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].map((m) =>
+    [...m[1].matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/g)].map((c) => stripTags(c[1]))
+  );
 
-  const rowIdx = html.indexOf(TARGET_ROW);
-  if (rowIdx === -1) {
-    throw new Error(`"${TARGET_ROW}" row not found on tygiausd page`);
+  const out: VNBrandPrice[] = [];
+  for (const { brand, label, match } of TYGIA_ROWS) {
+    const cells = rows.find((r) => r[0] === match);
+    if (!cells) continue;
+    const buy = toInt(cells[1] ?? '');
+    const sell = toInt(cells[2] ?? '');
+    if (buy > 10_000 && sell >= buy) {
+      out.push({ brand, label, buyPrice: buy * 1_000, sellPrice: sell * 1_000 });
+    }
   }
+  return out;
+}
 
-  // Slice from the row header and grab the next two td.text-right values (buy, sell)
-  const rowBlock = html.slice(rowIdx);
-  const tdMatches = rowBlock.match(/<td[^>]*class="text-right"[^>]*>\s*([\d,]+)/g);
+// Direct crawl of btmc.vn homepage (server-rendered). Units: 1,000 VND per chỉ.
+async function fetchBTMCDirect(): Promise<VNBrandPrice> {
+  const { data: html } = await axios.get<string>(config.btmc.url, {
+    timeout: 5_000,
+    headers: UA,
+    responseType: 'text',
+  });
 
-  if (!tdMatches || tdMatches.length < 2) {
-    throw new Error(`Could not find buy/sell prices in "${TARGET_ROW}" row`);
-  }
-
-  const extractNum = (s: string) => parseInt(s.replace(/[^\d]/g, ''), 10);
-  const buyRaw = extractNum(tdMatches[0]);
-  const sellRaw = extractNum(tdMatches[1]);
-
-  if (!buyRaw || buyRaw < 10_000 || !sellRaw || sellRaw < 10_000) {
-    throw new Error(`Unexpected price values: buy=${buyRaw} sell=${sellRaw}`);
-  }
-
-  // Page displays prices in 1,000 VND units per cây (e.g. 148,500 → 148,500,000 VND/cây)
-  const buyPrice = buyRaw * 1_000;
-  const sellPrice = sellRaw * 1_000;
-
-  logger.info(`✓ tygiausd ${TARGET_ROW}: buy=${buyRaw.toLocaleString()} sell=${sellRaw.toLocaleString()} (×1000 VND/cây)`);
+  const rowIdx = html.indexOf('VÀNG MIẾNG SJC');
+  if (rowIdx === -1) throw new Error('SJC row not found on btmc.vn');
+  const rowEnd = html.indexOf('</tr>', rowIdx);
+  const row = html.slice(rowIdx, rowEnd === -1 ? undefined : rowEnd);
+  const nums = [...row.matchAll(/<b>\s*([\d.,]+)\s*<\/b>/g)].map((m) => toInt(m[1]));
+  const [buy, sell] = nums.slice(-2);
+  if (nums.length < 3 || !buy || !sell || sell < buy) throw new Error(`Bad BTMC prices: ${buy}/${sell}`);
 
   return {
-    source: 'sjc',
-    buyPrice,
-    sellPrice,
-    timestamp: new Date(),
-    url: config.tygiausd.url,
+    brand: 'BTMC',
+    label: 'Bảo Tín Minh Châu',
+    buyPrice: buy * 1_000 * CHI_PER_CAY,
+    sellPrice: sell * 1_000 * CHI_PER_CAY,
   };
+}
+
+export async function fetchVNGoldPrices(): Promise<VNBrandPrice[]> {
+  let prices: VNBrandPrice[] = [];
+  try {
+    prices = await fetchTygiausd();
+    logger.info(`✓ tygiausd: ${prices.map((p) => p.brand).join(', ') || 'no rows'}`);
+  } catch (e) {
+    logger.warn(`tygiausd failed: ${(e as Error).message}`);
+  }
+
+  if (!prices.some((p) => p.brand === 'BTMC')) {
+    try {
+      prices.push(await fetchBTMCDirect());
+      logger.info('✓ BTMC direct crawl used');
+    } catch (e) {
+      logger.warn(`BTMC direct failed: ${(e as Error).message}`);
+    }
+  }
+
+  if (prices.length === 0) throw new Error('No VN gold source available');
+  return prices;
 }
