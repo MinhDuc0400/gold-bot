@@ -5,18 +5,22 @@ export interface VNBrandPrice {
   sellPrice: number; // VND/cây
 }
 
-export interface WorldGoldPrice {
-  askPrice: number;    // USD/oz
-  timestamp: Date;
-  source: 'goldapi' | 'yahoo' | 'tradingview';
+export interface WorldQuote {
+  label: string;           // e.g. "GoldAPI", "Binance XAUUSDT"
+  price: number;           // per troy oz
+  quote: 'USD' | 'USDT';
+}
+
+export interface P2PRate {
+  label: string;           // e.g. "Binance P2P"
+  buy: number;             // VND you pay to buy 1 USDT
+  sell: number;            // VND you receive selling 1 USDT
 }
 
 export interface GoldData {
-  vnPrices: VNBrandPrice[]; // empty when all VN sources are unreachable
-  worldPrice: {
-    askPrice: number;  // USD/oz
-    source: 'goldapi' | 'yahoo' | 'tradingview';
-  };
-  exchangeRate: number; // VND/USD
+  vnPrices: VNBrandPrice[];   // empty when all VN sources are unreachable
+  worldQuotes: WorldQuote[];  // ordered by priority, first is the reference
+  exchangeRate: number;       // VND/USD (Vietcombank)
+  p2pRates: P2PRate[];        // USDT/VND P2P, may be empty
   timestamp: Date;
 }

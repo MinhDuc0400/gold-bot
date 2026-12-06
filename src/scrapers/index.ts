@@ -1,8 +1,8 @@
 import { GoldData } from '../types';
 import { logger } from '../utils/logger';
 import { fetchVNGoldPrices } from './vnGold';
-import { fetchWorldGoldPrice } from './worldGold';
-import { fetchExchangeRate } from './exchange';
+import { fetchWorldGoldQuotes } from './worldGold';
+import { fetchExchangeRate, fetchP2PRates } from './exchange';
 
 export async function getData(): Promise<GoldData> {
   logger.info('=== Starting data fetch ===');
@@ -16,16 +16,18 @@ export async function getData(): Promise<GoldData> {
     new Promise<null>((resolve) => setTimeout(() => resolve(null), 7_000)),
   ]);
 
-  const [vnResult, worldResult, exchangeRate] = await Promise.all([
+  const [vnResult, worldQuotes, exchangeRate, p2pRates] = await Promise.all([
     vnPromise,
-    fetchWorldGoldPrice(),
+    fetchWorldGoldQuotes(),
     fetchExchangeRate(),
+    fetchP2PRates(),
   ]);
 
   const data: GoldData = {
     vnPrices: vnResult ?? [],
-    worldPrice: { askPrice: worldResult.askPrice, source: worldResult.source },
+    worldQuotes,
     exchangeRate,
+    p2pRates,
     timestamp: new Date(),
   };
 

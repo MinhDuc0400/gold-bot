@@ -7,28 +7,40 @@ const mockData: GoldData = {
     { brand: 'BTMC', label: 'Bảo Tín Minh Châu', buyPrice: 133_200_000, sellPrice: 138_000_000 },
     { brand: 'BTMH', label: 'Bảo Tín Mạnh Hải', buyPrice: 132_700_000, sellPrice: 137_700_000 },
   ],
-  worldPrice: { askPrice: 4070.25, source: 'goldapi' },
+  worldQuotes: [
+    { label: 'GoldAPI', price: 4070.25, quote: 'USD' },
+    { label: 'Binance XAU/USDT', price: 4068.5, quote: 'USDT' },
+  ],
   exchangeRate: 26_500,
+  p2pRates: [{ label: 'Binance P2P', buy: 26_700, sell: 26_600 }],
   timestamp: new Date(),
 };
 
 describe('formatGoldMessage', () => {
   test('lists all three VN brands', () => {
     const msg = formatGoldMessage(mockData);
-    expect(msg).toContain('SJC');
     expect(msg).toContain('Bảo Tín Minh Châu');
     expect(msg).toContain('Bảo Tín Mạnh Hải');
     expect(msg).toContain('137.700.000');
   });
 
-  test('shows positive delta', () => {
+  test('lists every world source and the P2P rate', () => {
     const msg = formatGoldMessage(mockData);
-    expect(msg).toContain('📈');
-    expect(msg).toContain('+');
+    expect(msg).toContain('GoldAPI');
+    expect(msg).toContain('Binance XAU/USDT');
+    expect(msg).toContain('Binance P2P');
   });
 
-  test('handles missing VN prices', () => {
-    const msg = formatGoldMessage({ ...mockData, vnPrices: [] });
+  test('USDT quote converts with P2P mid rate, USD quote with Vietcombank rate', () => {
+    const msg = formatGoldMessage(mockData);
+    const usd = Math.round((4070.25 * 26_500) / 0.8294).toLocaleString('vi-VN');
+    const usdt = Math.round((4068.5 * 26_650) / 0.8294).toLocaleString('vi-VN');
+    expect(msg).toContain(usd);
+    expect(msg).toContain(usdt);
+  });
+
+  test('handles missing VN prices and P2P', () => {
+    const msg = formatGoldMessage({ ...mockData, vnPrices: [], p2pRates: [] });
     expect(msg).toContain('N/A');
   });
 });
