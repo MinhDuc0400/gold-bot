@@ -1,5 +1,6 @@
 import { formatGoldMessage } from '../../utils/formatter';
 import { GoldData } from '../../types';
+import { toSnapshot } from '../../history/snapshot';
 
 const mockData: GoldData = {
   vnPrices: [
@@ -108,5 +109,48 @@ describe('formatGoldMessage', () => {
   test('handles missing VN prices and P2P', () => {
     const msg = formatGoldMessage({ ...mockData, vnPrices: [], p2pRates: [] });
     expect(msg).toContain('N/A');
+  });
+});
+
+describe('formatGoldMessage vs yesterday', () => {
+  const prevSnap = () => {
+    const cur = toSnapshot(mockData);
+    return { ...cur, 'vn.SJC.buy': 133_500_000, 'gap.pct': cur['gap.pct'] - 0.3 };
+  };
+  const prev = (over: object = {}) => ({ date: '2026-12-06', isYesterday: true, snapshot: prevSnap(), ...over });
+
+  test('head shows delta next to best sell price; detail says vs yesterday', () => {
+    const [summary, rest] = formatGoldMessage(mockData, prev()).split('<blockquote expandable>');
+    expect(summary).toContain('<b>134.000.000</b> (+500.000)');
+    expect(summary).toContain('(không đổi)');
+    expect(summary).toContain('(+0,3 điểm)');
+    expect(rest).toContain('So với hôm qua');
+    expect(rest).toContain('Mua vào: <b>134.000.000</b> (+500.000) <i>(cao nhất)</i>');
+    expect(rest).toContain('mua 26.700 (không đổi)');
+  });
+
+  test('older snapshot names its date', () => {
+    const msg = formatGoldMessage(mockData, prev({ date: '2026-12-05', isYesterday: false }));
+    expect(msg).toContain('So với 05/12 (không có dữ liệu hôm qua)');
+  });
+
+  test('item missing from previous snapshot shows no delta; others do', () => {
+    const snap = prevSnap() as Record<string, number>;
+    delete snap['vn.BTMH.buy'];
+    const rest = formatGoldMessage(mockData, prev({ snapshot: snap })).split('<blockquote expandable>')[1];
+    expect(rest).toContain('Mua vào: 132.700.000\n');
+    expect(rest).toContain('Mua vào: <b>134.000.000</b> (+500.000)');
+  });
+
+  test('negative delta uses ASCII minus', () => {
+    const snap = { ...prevSnap(), 'vn.SJC.buy': 134_500_000 };
+    expect(formatGoldMessage(mockData, prev({ snapshot: snap }))).toContain('(-500.000)');
+  });
+
+  test('no prev (undefined or null) gives identical, delta-free output', () => {
+    const a = formatGoldMessage(mockData);
+    expect(formatGoldMessage(mockData, null)).toBe(a);
+    expect(a).not.toContain('So với');
+    expect(a).not.toContain('điểm');
   });
 });
