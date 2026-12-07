@@ -31,7 +31,7 @@ describe('store', () => {
     withKv();
     mget.mockResolvedValue([{ a: 1 }, null, null, null, null, null, null]);
     await expect(loadPrevious(NOW)).resolves.toEqual({ date: '2026-12-06', isYesterday: true, snapshot: { a: 1 } });
-    expect(mget.mock.calls[0][0][0]).toBe('snap:2026-12-06');
+    expect(mget.mock.calls[0][0]).toBe('snap:2026-12-06');
   });
 
   test('falls back to older snapshot (string values parsed)', async () => {
