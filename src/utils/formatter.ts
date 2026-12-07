@@ -84,6 +84,11 @@ export function formatGoldMessage(data: GoldData, prev?: PrevSnapshot | null): s
     head.push(`<b>USD/VND</b> (Vietcombank): <b>${fmt(data.exchangeRate)}</b>`);
   }
 
+  if (data.blackMarket) {
+    head.push(`<b>BÁN USD chợ đen:</b> <b>${fmt(data.blackMarket.sell)}</b>${d('fx.black.sell')}`);
+    head.push(`<b>MUA USD chợ đen:</b> <b>${fmt(data.blackMarket.buy)}</b>${d('fx.black.buy')}`);
+  }
+
   detail.push('');
   detail.push('<b>VÀNG THẾ GIỚI (VND/cây)</b>');
   for (const q of data.worldQuotes) {
@@ -103,6 +108,9 @@ export function formatGoldMessage(data: GoldData, prev?: PrevSnapshot | null): s
   detail.push('');
   detail.push('<b>TỶ GIÁ</b>');
   detail.push(`USD/VND Vietcombank: ${fmt(data.exchangeRate)}`);
+  if (data.blackMarket) {
+    detail.push(`USD/VND chợ đen: mua ${fmt(data.blackMarket.buy)}${d('fx.black.buy')} · bán ${fmt(data.blackMarket.sell)}${d('fx.black.sell')}`);
+  }
   for (const p of data.p2pRates) {
     detail.push(`USDT/VND ${esc(p.label)}: mua ${fmt(p.buy)}${d(`p2p.${p.label}.buy`)} · bán ${fmt(p.sell)}${d(`p2p.${p.label}.sell`)}`);
   }

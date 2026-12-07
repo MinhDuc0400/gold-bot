@@ -154,3 +154,39 @@ describe('formatGoldMessage vs yesterday', () => {
     expect(a).not.toContain('điểm');
   });
 });
+
+describe('formatGoldMessage black-market USD and extra brands', () => {
+  const data: GoldData = {
+    ...mockData,
+    vnPrices: [
+      ...mockData.vnPrices,
+      { brand: 'DOJI', label: 'DOJI', buyPrice: 133_000_000, sellPrice: 137_000_000 },
+      { brand: 'MIHONG', label: 'Mi Hồng', buyPrice: 135_000_000, sellPrice: 136_500_000 },
+    ],
+    blackMarket: { buy: 26_650, sell: 26_600 },
+  };
+
+  test('summary shows BÁN/MUA USD chợ đen next to USDT; detail lists it', () => {
+    const [summary, rest] = formatGoldMessage(data).split('<blockquote expandable>');
+    expect(summary).toContain('<b>BÁN USD chợ đen:</b> <b>26.600</b>');
+    expect(summary).toContain('<b>MUA USD chợ đen:</b> <b>26.650</b>');
+    expect(rest).toContain('USD/VND chợ đen: mua 26.650 · bán 26.600');
+  });
+
+  test('new brands take part in best-price highlighting', () => {
+    const [summary, rest] = formatGoldMessage(data).split('<blockquote expandable>');
+    expect(summary).toContain('<b>BÁN vàng:</b> Mi Hồng — <b>135.000.000</b>');
+    expect(summary).toContain('<b>MUA vàng:</b> Mi Hồng — <b>136.500.000</b>');
+    expect(rest).toContain('<b>DOJI</b>');
+  });
+
+  test('deltas for black-market USD', () => {
+    const snap = { ...toSnapshot(data), 'fx.black.sell': 27_000 };
+    const [summary] = formatGoldMessage(data, { date: '2026-12-06', isYesterday: true, snapshot: snap }).split('<blockquote expandable>');
+    expect(summary).toContain('<b>26.600</b> (-400)');
+  });
+
+  test('no black market: no USD chợ đen line', () => {
+    expect(formatGoldMessage(mockData)).not.toContain('chợ đen');
+  });
+});

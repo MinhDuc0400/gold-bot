@@ -25,6 +25,10 @@ export function toSnapshot(data: GoldData): Snapshot {
     s[`p2p.${p.label}.buy`] = p.buy;
     s[`p2p.${p.label}.sell`] = p.sell;
   }
+  if (data.blackMarket) {
+    s['fx.black.buy'] = data.blackMarket.buy;
+    s['fx.black.sell'] = data.blackMarket.sell;
+  }
   if (data.vnPrices.length > 0 && data.worldQuotes.length > 0) {
     const vn = data.vnPrices.find((p) => p.brand === 'SJC') ?? data.vnPrices[0];
     const ref = toCay(data.worldQuotes[0], data);
