@@ -97,3 +97,12 @@ src/
 ```
 
 See [SPECIFICATION.md](SPECIFICATION.md) for full implementation details.
+
+## So với hôm qua (price changes)
+
+The bot stores one snapshot per Vietnam day in Upstash Redis (`snap:YYYY-MM-DD`, kept 14 days) and shows the change next to each price, e.g. `134.000.000 (+500.000)`.
+
+1. Vercel project → Storage/Marketplace → add **Upstash Redis** (free) and connect it to the project (sets `KV_REST_API_URL` / `KV_REST_API_TOKEN`), then redeploy.
+2. The first message after setup has no changes; they appear from the next day.
+
+Without the integration (or if Redis is down) the message is sent as before, just without changes.

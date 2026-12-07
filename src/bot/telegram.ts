@@ -2,6 +2,15 @@ import { Telegraf } from 'telegraf';
 import { getData } from '../scrapers';
 import { formatGoldMessage } from '../utils/formatter';
 import { logger } from '../utils/logger';
+import { loadPrevious, saveSnapshot } from '../history/store';
+import { toSnapshot } from '../history/snapshot';
+
+// Fetch prices + yesterday's snapshot in parallel, send, then save today's snapshot.
+export async function buildAndSend(send: (html: string) => Promise<unknown>): Promise<void> {
+  const [data, prev] = await Promise.all([getData(), loadPrevious().catch(() => null)]);
+  await send(formatGoldMessage(data, prev));
+  await saveSnapshot(toSnapshot(data));
+}
 
 export const bot = new Telegraf(process.env.TELEGRAM_BOT_TOKEN!);
 
@@ -16,8 +25,7 @@ bot.command('gold', async (ctx) => {
   try {
     logger.info(`/gold command from user ${ctx.from?.id}`);
     await ctx.sendChatAction('typing');
-    const data = await getData();
-    await ctx.reply(formatGoldMessage(data), { parse_mode: 'HTML' });
+    await buildAndSend((html) => ctx.reply(html, { parse_mode: 'HTML' }));
   } catch (error) {
     await ctx.reply(`❌ Error: ${error instanceof Error ? error.message : 'Unknown error'}`);
     logger.error(`/gold failed: ${error}`);
@@ -43,8 +51,7 @@ export async function sendDailyNotification(): Promise<void> {
   const chatId = parseInt(process.env.TELEGRAM_CHAT_ID!);
   try {
     logger.info('=== Daily notification started ===');
-    const data = await getData();
-    await bot.telegram.sendMessage(chatId, formatGoldMessage(data), { parse_mode: 'HTML' });
+    await buildAndSend((html) => bot.telegram.sendMessage(chatId, html, { parse_mode: 'HTML' }));
     logger.info('✓ Daily notification sent');
   } catch (error) {
     logger.error(`✗ Daily notification failed: ${(error as Error).message}`);
