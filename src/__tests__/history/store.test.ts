@@ -1,6 +1,7 @@
 const mget = jest.fn();
 const set = jest.fn();
-jest.mock('@upstash/redis', () => ({ Redis: jest.fn().mockImplementation(() => ({ mget, set })) }));
+const get = jest.fn();
+jest.mock('@upstash/redis', () => ({ Redis: jest.fn().mockImplementation(() => ({ mget, set, get })) }));
 
 import { loadPrevious, saveSnapshot } from '../../history/store';
 
@@ -10,6 +11,8 @@ const ENV = ['KV_REST_API_URL', 'KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_URL', '
 beforeEach(() => {
   mget.mockReset();
   set.mockReset();
+  get.mockReset();
+  get.mockResolvedValue(null);
   ENV.forEach((k) => delete process.env[k]);
 });
 afterEach(() => jest.useRealTimers());
@@ -67,5 +70,23 @@ describe('store', () => {
     expect(set).toHaveBeenCalledWith('snap:2026-12-07', JSON.stringify({ a: 1 }), { ex: 1_209_600 });
     set.mockRejectedValue(new Error('boom'));
     await expect(saveSnapshot({ a: 1 }, NOW)).resolves.toBeUndefined();
+  });
+
+  test('save merges into an existing snapshot instead of erasing keys', async () => {
+    withKv();
+    get.mockResolvedValue({ 'vn.SJC.buy': 1, 'p2p.X.buy': 5 });
+    set.mockResolvedValue('OK');
+    await saveSnapshot({ 'p2p.X.buy': 6 }, NOW);
+    expect(set).toHaveBeenCalledWith('snap:2026-12-07', JSON.stringify({ 'vn.SJC.buy': 1, 'p2p.X.buy': 6 }), { ex: 1_209_600 });
+  });
+
+  test('save gives up after 2s when Redis hangs', async () => {
+    withKv();
+    jest.useFakeTimers();
+    get.mockReturnValue(new Promise(() => {}));
+    const p = saveSnapshot({ a: 1 }, NOW);
+    await jest.advanceTimersByTimeAsync(2100);
+    await expect(p).resolves.toBeUndefined();
+    expect(set).not.toHaveBeenCalled();
   });
 });

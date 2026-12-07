@@ -30,6 +30,8 @@ describe('fmtDelta', () => {
     expect(fmtDelta(133_000_000, 134_000_000)).toBe(' (-1.000.000)');
     expect(fmtDelta(5, 5)).toBe(' (không đổi)');
     expect(fmtDelta(5, undefined)).toBe('');
+    expect(fmtDelta(100, null as unknown as number)).toBe('');
+    expect(fmtDelta(NaN, 5)).toBe('');
   });
 });
 

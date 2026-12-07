@@ -6,11 +6,12 @@ import { Snapshot, priorDates, vnDate } from './snapshot';
 const TTL_SECONDS = 14 * 24 * 3600;
 const LOOKBACK_DAYS = 7;
 const READ_TIMEOUT_MS = 1_500;
+const WRITE_TIMEOUT_MS = 2_000;
 
 function getClient(): Redis | null {
   const url = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN;
-  return url && token ? new Redis({ url, token }) : null;
+  return url && token ? new Redis({ url, token, retry: { retries: 1 } }) : null;
 }
 
 const parse = (v: unknown): Snapshot | null => {
@@ -19,13 +20,26 @@ const parse = (v: unknown): Snapshot | null => {
   return v as Snapshot;
 };
 
+// Merges into today's snapshot so a partial scrape never erases keys saved earlier the same day.
 export async function saveSnapshot(snap: Snapshot, now: Date = new Date()): Promise<void> {
+  const redis = getClient();
+  if (!redis) return;
+  const key = `snap:${vnDate(now)}`;
+  let timer: NodeJS.Timeout | undefined;
   try {
-    const redis = getClient();
-    if (!redis) return;
-    await redis.set(`snap:${vnDate(now)}`, JSON.stringify(snap), { ex: TTL_SECONDS });
+    await Promise.race([
+      (async () => {
+        const old = parse(await redis.get(key)) ?? {};
+        await redis.set(key, JSON.stringify({ ...old, ...snap }), { ex: TTL_SECONDS });
+      })(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('timeout')), WRITE_TIMEOUT_MS);
+      }),
+    ]);
   } catch (e) {
     logger.warn(`Snapshot save failed: ${(e as Error).message}`);
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 }
 

@@ -35,15 +35,17 @@ export function toSnapshot(data: GoldData): Snapshot {
 
 const vi = (n: number) => Math.round(n).toLocaleString('vi-VN');
 
+const ok = (n: number | undefined | null): n is number => typeof n === 'number' && Number.isFinite(n);
+
 export function fmtDelta(cur: number, prev: number | undefined): string {
-  if (prev === undefined) return '';
+  if (!ok(prev) || !ok(cur)) return '';
   const d = Math.round(cur) - Math.round(prev);
   if (d === 0) return ' (không đổi)';
   return ` (${d > 0 ? '+' : '-'}${vi(Math.abs(d))})`;
 }
 
 export function fmtPoints(cur: number | undefined, prev: number | undefined): string {
-  if (cur === undefined || prev === undefined) return '';
+  if (!ok(cur) || !ok(prev)) return '';
   const tenths = Math.round(cur * 10) - Math.round(prev * 10);
   if (tenths === 0) return ' (không đổi)';
   const abs = (Math.abs(tenths) / 10).toFixed(1).replace('.', ',');
