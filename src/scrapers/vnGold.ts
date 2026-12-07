@@ -2,6 +2,7 @@ import axios from 'axios';
 import { VNBrandPrice } from '../types';
 import { config } from '../config';
 import { logger } from '../utils/logger';
+import { toVndPerCay } from '../utils/sanity';
 
 const UA = { 'User-Agent': 'Mozilla/5.0 (compatible; gold-bot/1.0)' };
 const CHI_PER_CAY = 10;
@@ -14,15 +15,10 @@ const TYGIA_ROWS: { brand: VNBrandPrice['brand']; label: string; match: string }
 ];
 
 const stripTags = (s: string) => s.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
-const toInt = (s: string) => parseInt(s.replace(/[^\d]/g, ''), 10);
+// A price cell can also hold the day's change ("133,500 ↑800"), so only the first number counts.
+export const toInt = (s: string) => parseInt((s.match(/\d[\d.,]*/)?.[0] ?? '').replace(/[^\d]/g, ''), 10);
 
-async function fetchTygiausd(): Promise<VNBrandPrice[]> {
-  const { data: html } = await axios.get<string>(config.tygiausd.url, {
-    timeout: 5_000,
-    headers: UA,
-    responseType: 'text',
-  });
-
+export function parseTygiaRows(html: string): VNBrandPrice[] {
   const rows = [...html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].map((m) =>
     [...m[1].matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/g)].map((c) => stripTags(c[1]))
   );
@@ -31,13 +27,20 @@ async function fetchTygiausd(): Promise<VNBrandPrice[]> {
   for (const { brand, label, match } of TYGIA_ROWS) {
     const cells = rows.find((r) => r[0] === match);
     if (!cells) continue;
-    const buy = toInt(cells[1] ?? '');
-    const sell = toInt(cells[2] ?? '');
-    if (buy > 10_000 && sell >= buy) {
-      out.push({ brand, label, buyPrice: buy * 1_000, sellPrice: sell * 1_000 });
-    }
+    const buy = toVndPerCay(toInt(cells[1] ?? ''));
+    const sell = toVndPerCay(toInt(cells[2] ?? ''));
+    if (buy > 10_000_000 && sell >= buy) out.push({ brand, label, buyPrice: buy, sellPrice: sell });
   }
   return out;
+}
+
+async function fetchTygiausd(): Promise<VNBrandPrice[]> {
+  const { data: html } = await axios.get<string>(config.tygiausd.url, {
+    timeout: 5_000,
+    headers: UA,
+    responseType: 'text',
+  });
+  return parseTygiaRows(html);
 }
 
 // Direct crawl of btmc.vn homepage (server-rendered). Units: 1,000 VND per chỉ.
