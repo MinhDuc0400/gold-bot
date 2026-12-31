@@ -17,8 +17,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   }
 
   try {
-    await sendDailyNotification();
-    res.status(200).json({ ok: true });
+    const result = await sendDailyNotification();
+    res.status(200).json({ ok: true, result });
   } catch (error) {
     console.error('Cron error:', error);
     res.status(500).json({ error: String(error) });

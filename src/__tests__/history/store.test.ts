@@ -3,7 +3,7 @@ const set = jest.fn();
 const get = jest.fn();
 jest.mock('@upstash/redis', () => ({ Redis: jest.fn().mockImplementation(() => ({ mget, set, get })) }));
 
-import { loadPrevious, saveSnapshot } from '../../history/store';
+import { claimDailySend, loadPrevious, saveSnapshot } from '../../history/store';
 
 const NOW = new Date('2026-12-07T03:00:00Z'); // VN date 2026-12-07
 const ENV = ['KV_REST_API_URL', 'KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN'];
@@ -88,5 +88,24 @@ describe('store', () => {
     await jest.advanceTimersByTimeAsync(2100);
     await expect(p).resolves.toBeUndefined();
     expect(set).not.toHaveBeenCalled();
+  });
+});
+
+describe('claimDailySend', () => {
+  test('no env: always allowed', async () => {
+    await expect(claimDailySend(NOW)).resolves.toBe(true);
+  });
+  test('first claim wins, duplicate is refused', async () => {
+    withKv();
+    set.mockResolvedValueOnce('OK').mockResolvedValueOnce(null);
+    await expect(claimDailySend(NOW)).resolves.toBe(true);
+    await expect(claimDailySend(NOW)).resolves.toBe(false);
+    expect(set.mock.calls[0][0]).toBe('sent:2026-12-07');
+    expect(set.mock.calls[0][2]).toMatchObject({ nx: true });
+  });
+  test('redis error fails open', async () => {
+    withKv();
+    set.mockRejectedValue(new Error('boom'));
+    await expect(claimDailySend(NOW)).resolves.toBe(true);
   });
 });

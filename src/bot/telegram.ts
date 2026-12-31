@@ -2,7 +2,7 @@ import { Telegraf } from 'telegraf';
 import { getData } from '../scrapers';
 import { formatGoldMessage } from '../utils/formatter';
 import { logger } from '../utils/logger';
-import { loadPrevious, saveSnapshot } from '../history/store';
+import { claimDailySend, loadPrevious, releaseDailySend, saveSnapshot } from '../history/store';
 import { toSnapshot } from '../history/snapshot';
 
 // Fetch prices + yesterday's snapshot in parallel, send, then save today's snapshot.
@@ -47,14 +47,20 @@ bot.catch((err, ctx) => {
   logger.error(`Telegram error for ${ctx.updateType}: ${(err as Error).message}`);
 });
 
-export async function sendDailyNotification(): Promise<void> {
+export async function sendDailyNotification(): Promise<'sent' | 'skipped'> {
+  if (!(await claimDailySend())) {
+    logger.info('Daily notification already sent today, skipping duplicate');
+    return 'skipped';
+  }
   const chatId = parseInt(process.env.TELEGRAM_CHAT_ID!);
   try {
     logger.info('=== Daily notification started ===');
     await buildAndSend((html) => bot.telegram.sendMessage(chatId, html, { parse_mode: 'HTML' }));
     logger.info('✓ Daily notification sent');
+    return 'sent';
   } catch (error) {
     logger.error(`✗ Daily notification failed: ${(error as Error).message}`);
+    await releaseDailySend();
     try {
       await bot.telegram.sendMessage(
         chatId,
@@ -63,5 +69,5 @@ export async function sendDailyNotification(): Promise<void> {
     } catch (e) {
       logger.error(`Failed to send error alert: ${e}`);
     }
-  }
+  }  return 'sent';
 }

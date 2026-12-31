@@ -66,3 +66,35 @@ export async function loadPrevious(now: Date = new Date()): Promise<PrevSnapshot
     if (timer) clearTimeout(timer);
   }
 }
+
+// Vercel may deliver the same cron event more than once (and Hobby fires anywhere within the hour),
+// so the daily send is claimed atomically per VN date. Fails open: if Redis is missing or down we send.
+export async function claimDailySend(now: Date = new Date()): Promise<boolean> {
+  const redis = getClient();
+  if (!redis) return true;
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    const res = await Promise.race([
+      redis.set(`sent:${vnDate(now)}`, '1', { nx: true, ex: 2 * 24 * 3600 }),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('timeout')), READ_TIMEOUT_MS);
+      }),
+    ]);
+    return res !== null;
+  } catch (e) {
+    logger.warn(`Daily claim failed, sending anyway: ${(e as Error).message}`);
+    return true;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+export async function releaseDailySend(now: Date = new Date()): Promise<void> {
+  const redis = getClient();
+  if (!redis) return;
+  try {
+    await redis.del(`sent:${vnDate(now)}`);
+  } catch (e) {
+    logger.warn(`Daily release failed: ${(e as Error).message}`);
+  }
+}
